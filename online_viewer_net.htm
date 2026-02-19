@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dars Baholash</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            background: linear-gradient(135deg, #020024 0%, #090979 35%, #00d4ff 100%);
+            background-color: #050b14;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Hilal Moon */
+        .moon {
+            position: absolute;
+            top: 50px;
+            right: 80px;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            box-shadow: 15px 15px 0 0 #f6f1d5;
+            z-index: 1;
+        }
+
+        /* Sparkly Stars */
+        .night-star {
+            position: absolute;
+            background-color: white;
+            border-radius: 50%;
+            animation: twinkle linear infinite;
+            z-index: 0;
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 5px #fff; }
+            100% { opacity: 0.2; transform: scale(0.8); }
+        }
+
+        /* Premium Glassmorphism Card */
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 45px;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            z-index: 10;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .hidden { display: none !important; }
+
+        h2 { font-weight: 600; margin-bottom: 25px; font-size: 24px; }
+        .bold-text { font-weight: 800; font-size: 30px; margin-bottom: 10px; color: #fff; }
+        .gold-text { color: #ffd700; font-weight: 700; font-size: 28px; }
+
+        input, select, button {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            font-size: 16px;
+        }
+
+        input, select { background: rgba(255, 255, 255, 0.95); color: #333; }
+
+        button {
+            background: #ffd700;
+            color: #050b14;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover { background: #fff; transform: translateY(-2px); }
+
+        /* Rating Stars */
+        .stars-container { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+        .star { font-size: 50px; color: rgba(255,255,255,0.2); cursor: pointer; transition: 0.2s; }
+        .star.filled { color: #ffd700; text-shadow: 0 0 15px #ffd700; }
+
+        .loader { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="moon"></div>
+
+    <div class="card" id="step1">
+        <h2>Xush kelibsiz!</h2>
+        <input type="text" id="userName" placeholder="Ism-familiyangiz" required>
+        <select id="userGroup" required>
+            <option value="" disabled selected>Guruhni tanlang</option>
+            <option value="Xitoy - 1">Xitoy - 1</option>
+            <option value="Xitoy - 2">Xitoy - 2</option>
+            <option value="Koreys - 1">Koreys - 1</option>
+            <option value="Koreys - 2">Koreys - 2</option>
+        </select>
+        <button onclick="goToStep2()">Kirish</button>
+    </div>
+
+    <div class="card hidden" id="step2">
+        <h2>Darsni baholang</h2>
+        <div class="stars-container" id="starsContainer">
+            <span class="star" data-value="1">★</span>
+            <span class="star" data-value="2">★</span>
+            <span class="star" data-value="3">★</span>
+            <span class="star" data-value="4">★</span>
+            <span class="star" data-value="5">★</span>
+        </div>
+    </div>
+
+    <div class="card hidden" id="step3">
+        <div class="bold-text">Ramadan mubarak!</div>
+        <p style="font-size: 18px; margin-bottom: 10px;">Sizning bugungi dars uchun bahoyingiz:</p>
+        <div class="gold-text" style="font-size: 60px; margin-bottom: 20px;">5</div>
+        <div class="bold-text" style="font-size: 40px; color: #ffd700;">Rahmat! 😊</div>
+        <div class="loader hidden" id="loader">Natija saqlanmoqda...</div>
+    </div>
+
+    <script>
+        // PASTE YOUR GOOGLE WEB APP URL HERE
+        const SCRIPT_URL = "YOUR_GOOGLE_WEB_APP_URL_HERE"; 
+        
+        let userData = { name: '', group: '', actualRating: 0 };
+
+        function createStars() {
+            for (let i = 0; i < 50; i++) {
+                let star = document.createElement("div");
+                star.className = "night-star";
+                star.style.width = Math.random() * 3 + "px";
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + "vw";
+                star.style.top = Math.random() * 100 + "vh";
+                star.style.animationDuration = (Math.random() * 2 + 1) + "s";
+                document.body.appendChild(star);
+            }
+        }
+        createStars();
+
+        function goToStep2() {
+            const name = document.getElementById('userName').value.trim();
+            const group = document.getElementById('userGroup').value;
+            if (!name || !group) { alert("Iltimos, ma'lumotlarni to'ldiring."); return; }
+            userData.name = name;
+            userData.group = group;
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+        }
+
+        const stars = document.querySelectorAll('.star');
+        let hasRated = false;
+
+        stars.forEach(star => {
+            star.addEventListener('mouseover', function() {
+                if(hasRated) return;
+                highlightStars(this.dataset.value);
+            });
+            star.addEventListener('mouseout', function() {
+                if(hasRated) return;
+                resetStars();
+            });
+            star.addEventListener('click', function() {
+                if(hasRated) return;
+                hasRated = true;
+                userData.actualRating = this.dataset.value;
+                highlightStars(userData.actualRating);
+                
+                // Immediate transition to the "5" screen
+                setTimeout(() => {
+                    document.getElementById('step2').classList.add('hidden');
+                    document.getElementById('step3').classList.remove('hidden');
+                    triggerConfetti();
+                    submitData();
+                }, 400); 
+            });
+        });
+
+        function resetStars() { stars.forEach(s => s.classList.remove('filled')); }
+        function highlightStars(val) {
+            stars.forEach(s => {
+                if(s.dataset.value <= val) s.classList.add('filled');
+            });
+        }
+
+        function submitData() {
+            document.getElementById('loader').classList.remove('hidden');
+            localStorage.setItem('hasVoted', 'true');
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(userData)
+            }).then(() => {
+                document.getElementById('loader').innerText = "Muvaffaqiyatli saqlandi";
+            });
+        }
+
+        function triggerConfetti() {
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+            (function frame() {
+              confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ffd700', '#ffffff'] });
+              confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ffd700', '#ffffff'] });
+              if (Date.now() < end) { requestAnimationFrame(frame); }
+            }());
+        }
+
+        window.onload = () => {
+            if(localStorage.getItem('hasVoted') === 'true') {
+                document.getElementById('step1').classList.add('hidden');
+                document.getElementById('step3').classList.remove('hidden');
+                document.getElementById('loader').classList.add('hidden');
+            }
+        };
+    </script>
+</body>
+</html>
